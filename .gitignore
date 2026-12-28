@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+.env
+.env.local
+data/*.sqlite
+data/*.sqlite-*
+data/admin-auth.json
+data/admin-password.txt
+data/registrations.json
