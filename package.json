@@ -1,12 +1,17 @@
+
 {
   "name": "winter-edition-registration",
   "private": true,
   "version": "1.0.0",
   "description": "Winter Edition tournament registration for Gudauri, Georgia",
   "scripts": {
-    "start": "node server.js"
+    "dev": "vercel dev",
+    "start": "vercel dev"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0"
+  },
+  "devDependencies": {
+    "vercel": "^48.0.0"
   }
 }
