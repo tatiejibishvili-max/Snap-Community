@@ -5,5 +5,8 @@
   "description": "Winter Edition tournament registration for Gudauri, Georgia",
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
   }
 }

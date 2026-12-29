@@ -252,6 +252,15 @@ body[data-lang="ka"] .gender-btn {
   padding: 48px clamp(28px, 5vw, 72px) 52px;
 }
 
+.capacity-full {
+  margin: 0 auto 16px;
+  max-width: 36ch;
+  color: var(--coral);
+  font-family: var(--display);
+  font-size: clamp(16px, 2.4vw, 20px);
+  line-height: 1.35;
+}
+
 .frame-tab {
   position: absolute;
   margin: 0;

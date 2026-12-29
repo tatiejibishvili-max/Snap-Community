@@ -9,6 +9,7 @@ const fromDate = document.getElementById("fromDate");
 const toDate = document.getElementById("toDate");
 const registrationsBody = document.getElementById("registrationsBody");
 const totalCount = document.getElementById("totalCount");
+const capacityMeta = document.getElementById("capacityMeta");
 const adminError = document.getElementById("adminError");
 
 function fillCitizenshipFilter() {
@@ -82,6 +83,9 @@ async function loadRegistrations() {
     return;
   }
   totalCount.textContent = `${result.total} რეგისტრაცია`;
+  if (result.capacity) {
+    capacityMeta.textContent = `${result.capacity.taken} / ${result.capacity.capacity} · ${result.capacity.remaining} დარჩენილი · ${result.capacity.status}`;
+  }
   renderRows(result.records);
 }
 

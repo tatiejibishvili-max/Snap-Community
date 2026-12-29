@@ -7,6 +7,7 @@ const state = {
   step: 1,
   submitting: false,
   idempotencyKey: "",
+  capacity: { full: false },
   calendarMonth: new Date().getMonth(),
   calendarYear: new Date().getFullYear() - 18,
   form: {
@@ -50,6 +51,7 @@ const screens = {
 
 const els = {
   getStarted: document.getElementById("getStarted"),
+  capacityFull: document.getElementById("capacityFull"),
   form: document.getElementById("registrationForm"),
   nextBtn: document.getElementById("nextBtn"),
   backBtn: document.getElementById("backBtn"),
@@ -82,7 +84,7 @@ const els = {
 };
 
 function rejectionMessage() {
-  return window.Eligibility.REJECTION_MESSAGE;
+  return t("rejection") || window.Eligibility.REJECTION_MESSAGE;
 }
 
 function showRejection(node, visible) {
@@ -95,6 +97,27 @@ function currentEligibility() {
     dateOfBirth: state.form.dateOfBirth,
     citizenship: state.form.citizenship,
   });
+}
+
+function renderCapacity() {
+  const snapshot = state.capacity;
+  els.capacityFull.hidden = !snapshot.full;
+  els.capacityFull.textContent = "რეგისტრაციის ადგილები სრულად შევსებულია";
+  els.getStarted.disabled = snapshot.full;
+  els.getStarted.textContent = snapshot.full ? t("registrationFull") : t("getStarted");
+}
+
+async function loadCapacity() {
+  try {
+    const response = await fetch("/api/capacity");
+    const result = await response.json();
+    if (response.ok && result.ok) {
+      state.capacity = { full: Boolean(result.full) };
+      renderCapacity();
+    }
+  } catch {
+    // Keep the last known counter if the request fails.
+  }
 }
 
 function refreshEligibilityUi() {
@@ -357,18 +380,41 @@ async function submitRegistration() {
       throw new Error("ineligible");
     }
 
+    if (result.code === "capacity_full") {
+      throw new Error("capacity_full");
+    }
+
+    if (result.code === "duplicate") {
+      throw new Error("duplicate");
+    }
+
+    if (response.status === 429) {
+      throw new Error("rate_limited");
+    }
+
     if (!response.ok || !result.ok) {
       throw new Error(result.message || te("saveFailed"));
     }
 
     state.idempotencyKey = "";
+    if (typeof result.full === "boolean") {
+      state.capacity = { full: result.full };
+      renderCapacity();
+    } else {
+      await loadCapacity();
+    }
     showScreen("success");
   } catch (error) {
     const message = error.message || "";
     if (message === "ineligible") {
       els.submitError.textContent = "";
-    } else if (message === "This email is already registered.") {
+    } else if (message === "capacity_full") {
+      els.submitError.textContent = "რეგისტრაციის ადგილები სრულად შევსებულია";
+      loadCapacity();
+    } else if (message === "duplicate") {
       els.submitError.textContent = te("duplicate");
+    } else if (message === "rate_limited") {
+      els.submitError.textContent = te("save");
     } else if (message === "Registration could not be saved.") {
       els.submitError.textContent = te("saveFailed");
     } else if (message && message !== "Failed to fetch") {
@@ -386,6 +432,7 @@ async function submitRegistration() {
 }
 
 els.getStarted.addEventListener("click", () => {
+  if (state.capacity.full) return;
   showScreen("form");
   renderStep();
   syncInputsFromState();
@@ -546,6 +593,7 @@ function applyLanguage(lang) {
   renderStep();
   syncInputsFromState();
   refreshEligibilityUi();
+  renderCapacity();
 }
 
 document.querySelectorAll(".lang-btn").forEach((button) => {
@@ -556,6 +604,7 @@ document.querySelectorAll(".lang-btn").forEach((button) => {
 
 document.body.dataset.screen = "intro";
 applyLanguage(detectLang());
+loadCapacity();
 
 window.addEventListener("resize", () => {
   const selectedMonth = els.monthSelect.value;
